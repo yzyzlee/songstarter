@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SongStarter Forge — Student Hum-to-Chords &amp; Songwriting Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%231a1c24'/%3E%3Cpath d='M9 19V11.5L19 9V16.5' stroke='%232dd4bf' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7.5' cy='19' r='2.3' fill='%23ff5c7c'/%3E%3Ccircle cx='17.5' cy='16.5' r='2.3' fill='%23ff5c7c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ====================================================================
+         TOP STUDIO HEADER BAR
+         ==================================================================== -->
+    <header class="studio-header">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M9 19V11.5L19 9V16.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7.5" cy="19" r="2.2" fill="currentColor"/>
+            <circle cx="17.5" cy="16.5" r="2.2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">SongStarter Forge</h1>
+          <p class="brand-sub">Student Hum-to-Chords &amp; Songwriting Studio</p>
+        </div>
+      </div>
+
+      <div class="song-meta-bar">
+        <label class="title-field" for="song-title-input">
+          <span class="sr-only">Song Title</span>
+          <input id="song-title-input" type="text" value="Rooftop Neon" maxlength="48" placeholder="Name your song..." />
+        </label>
+
+        <div class="bpm-control" aria-label="Tempo in BPM">
+          <button type="button" class="icon-step-btn" id="btn-bpm-down" aria-label="Decrease BPM">−</button>
+          <div class="bpm-readout">
+            <span id="bpm-value">118</span>
+            <small>BPM</small>
+          </div>
+          <button type="button" class="icon-step-btn" id="btn-bpm-up" aria-label="Increase BPM">+</button>
+        </div>
+
+        <div class="key-pill" id="detected-key-pill" title="Auto-detected key from your 4-bar melody">
+          <span class="pill-label">Key</span>
+          <strong id="detected-key-label">C Major</strong>
+          <span class="confidence-tag" id="key-confidence">100%</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost" id="btn-save-draft" title="Save draft to this device">Save Draft</button>
+        <button type="button" class="btn btn-ghost" id="btn-open-drafts" title="Open saved drafts &amp; JSON backup">Drafts (<span id="draft-count">0</span>)</button>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         MAIN WORKSPACE (2-COLUMN STUDIO LAYOUT)
+         ==================================================================== -->
+    <main class="studio-grid">
+      <!-- LEFT COLUMN: MODULE 1 (HUM-TO-MELODY + PIANO ROLL + ON-SCREEN PIANO) -->
+      <section class="panel melody-panel" aria-labelledby="melody-heading">
+        <div class="panel-head">
+          <div>
+            <span class="module-kicker">Module 1 · Melody Capture</span>
+            <h2 id="melody-heading">Hum-to-Melody &amp; 4-Bar Note Grid</h2>
+          </div>
+          <div class="panel-head-controls">
+            <div class="segmented" role="group" aria-label="Grid octave">
+              <button type="button" class="seg-btn active" data-octave="4" id="btn-oct-mid">Mid (C4–C5)</button>
+              <button type="button" class="seg-btn" data-octave="3" id="btn-oct-low">Low (C3–C4)</button>
+            </div>
+            <button type="button" class="btn btn-subtle btn-sm" id="btn-clear-melody">Clear Grid</button>
+          </div>
+        </div>
+
+        <!-- Hum-to-Melody Capture & Live Visual Pitch Tuner -->
+        <div class="hum-bar">
+          <button type="button" class="btn btn-record" id="btn-hum-record" aria-pressed="false">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span id="hum-btn-label">Hum 4 Bars (Mic)</span>
+          </button>
+
+          <div class="tuner-widget" aria-live="polite">
+            <div class="tuner-note-box">
+              <span class="tuner-note" id="tuner-note">--</span>
+              <span class="tuner-hz" id="tuner-hz">Mic Ready</span>
+            </div>
+            <div class="tuner-meter-wrap">
+              <div class="tuner-scale">
+                <span>−50¢</span>
+                <span class="tuner-center-label">In Tune</span>
+                <span>+50¢</span>
+              </div>
+              <div class="tuner-track">
+                <div class="tuner-center-line"></div>
+                <div class="tuner-needle" id="tuner-needle" style="left: 50%"></div>
+              </div>
+              <div class="tuner-level-wrap">
+                <span class="level-label">Input</span>
+                <div class="level-track"><div class="level-fill" id="mic-level-fill"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hum-status-pill" id="hum-status-pill">
+            Tap <strong>Hum 4 Bars</strong> or click cells below
+          </div>
+        </div>
+
+        <!-- Count-In Overlay Banner (visible during 1-bar count-in or recording) -->
+        <div class="countin-banner" id="countin-banner" hidden>
+          <span class="countin-phase" id="countin-phase">Count-In</span>
+          <div class="countin-beats" id="countin-beats">
+            <span class="cbeat" data-b="1">1</span>
+            <span class="cbeat" data-b="2">2</span>
+            <span class="cbeat" data-b="3">3</span>
+            <span class="cbeat" data-b="4">4</span>
+          </div>
+          <span class="countin-hint" id="countin-hint">Get ready to hum your 4-bar hook...</span>
+        </div>
+
+        <!-- Bar Chord Strip aligned directly over the 4-Bar Grid -->
+        <div class="grid-chord-header">
+          <div class="grid-corner-label">Pitch</div>
+          <div class="bar-chord-slots" id="bar-chord-slots">
+            <!-- Populated by JS: Bar 1..4 with active chord name -->
+          </div>
+        </div>
+
+        <!-- Interactive 4-Bar × 8-Subdivision (32-step) Click-to-Place Note Grid -->
+        <div class="piano-roll-wrap">
+          <div class="piano-roll-grid" id="piano-roll-grid" role="grid" aria-label="4-bar melody note grid">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- On-Screen Piano Fallback (Noisy Classroom / No-Mic Step Entry) -->
+        <div class="piano-fallback-box">
+          <div class="piano-fallback-head">
+            <div class="piano-fallback-title">
+              <strong>On-Screen Piano Fallback</strong>
+              <span class="muted-note">No mic? Tap keys to audition or step-record directly into the 4-bar grid.</span>
+            </div>
+            <div class="step-rec-controls">
+              <button type="button" class="btn btn-sm btn-toggle active" id="btn-step-rec" aria-pressed="true">
+                Step-Record: <span id="step-rec-state">ON</span>
+              </button>
+              <span class="step-cursor-badge" id="step-cursor-badge">Step 1 / 32</span>
+              <button type="button" class="btn btn-subtle btn-sm" id="btn-step-rest" title="Insert a rest and advance cursor">+ Rest</button>
+              <button type="button" class="btn btn-subtle btn-sm" id="btn-step-reset" title="Reset cursor to Bar 1 Beat 1">Reset Cursor</button>
+            </div>
+          </div>
+          <div class="onscreen-piano" id="onscreen-piano" role="group" aria-label="On-screen piano keyboard">
+            <!-- Rendered by app.js with pointerdown handlers -->
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: MODULE 3 (SPARK), MODULE 2 (CHORD MATCHER), MODULE 4 (BAND AUDITION + EXPORT) -->
+      <div class="side-stack">
+        <!-- MODULE 3: STARTER HOOK & LYRIC SPARK GENERATOR -->
+        <section class="panel spark-panel" aria-labelledby="spark-heading">
+          <div class="panel-head compact">
+            <div>
+              <span class="module-kicker kicker-amber">Module 3 · Beat Writer's Block</span>
+              <h2 id="spark-heading">Starter Hook &amp; Lyric Spark</h2>
+            </div>
+            <button type="button" class="btn btn-amber" id="btn-spark-idea">Spark a Starter Idea</button>
+          </div>
+
+          <div class="style-pills" id="style-pills" role="group" aria-label="Song style">
+            <!-- 5 styles rendered by app.js -->
+          </div>
+
+          <div class="lyric-spark-card">
+            <div class="spark-prompt-row">
+              <span class="spark-tag">Lyric Theme</span>
+              <p id="lyric-theme-text">Friday after school — racing the sunset with your best friends</p>
+            </div>
+            <label class="lyrics-label" for="student-lyrics">
+              <span>Your Hook Lyrics (editable)</span>
+              <textarea id="student-lyrics" rows="2" placeholder="Write your 2-line chorus hook here..."></textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- MODULE 2: SMART CHORD PROGRESSION MATCHER (3 FLAVORS) -->
+        <section class="panel chords-panel" aria-labelledby="chords-heading">
+          <div class="panel-head compact">
+            <div>
+              <span class="module-kicker kicker-mint">Module 2 · Smart Harmony</span>
+              <h2 id="chords-heading">3 Chord Progression Matches</h2>
+            </div>
+            <span class="muted-small" id="harmony-summary">Harmonized to C Major</span>
+          </div>
+
+          <div class="flavor-list" id="flavor-list" role="radiogroup" aria-label="Chord progression flavors">
+            <!-- Option A, Option B, Option C cards rendered by app.js -->
+          </div>
+        </section>
+
+        <!-- MODULE 4: LIVE BAND AUDITION & ONE-CLICK EXPORT TO BANDROOM FORGE -->
+        <section class="panel band-panel" aria-labelledby="band-heading">
+          <div class="panel-head compact">
+            <div>
+              <span class="module-kicker kicker-coral">Module 4 · Live Band &amp; Export</span>
+              <h2 id="band-heading">Band Audition &amp; BandRoom Export</h2>
+            </div>
+            <span class="groove-badge" id="active-groove-badge">Upbeat Pop Groove</span>
+          </div>
+
+          <div class="transport-row">
+            <button type="button" class="btn btn-play" id="btn-play-band" aria-pressed="false">
+              <span class="play-icon" id="play-icon" aria-hidden="true">▶</span>
+              <span id="play-label">Play Full Band</span>
+            </button>
+            <button type="button" class="btn btn-subtle btn-toggle active" id="btn-loop-toggle" aria-pressed="true">Loop 4 Bars</button>
+            <div class="bar-progress-pills" id="bar-progress-pills" aria-label="Current bar">
+              <span class="bpill" data-bar="0">1</span>
+              <span class="bpill" data-bar="1">2</span>
+              <span class="bpill" data-bar="2">3</span>
+              <span class="bpill" data-bar="3">4</span>
+            </div>
+          </div>
+
+          <div class="mini-mixer" aria-label="Band instrument toggles">
+            <button type="button" class="mix-chip active" data-track="melody" aria-pressed="true">Melody Lead</button>
+            <button type="button" class="mix-chip active" data-track="chords" aria-pressed="true">Chords</button>
+            <button type="button" class="mix-chip active" data-track="bass" aria-pressed="true">Bassline</button>
+            <button type="button" class="mix-chip active" data-track="drums" aria-pressed="true">Drums</button>
+          </div>
+
+          <div class="export-cta-row">
+            <button type="button" class="btn btn-bandroom" id="btn-send-bandroom">
+              Send to BandRoom Forge (?song= Link &amp; .JSON)
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: SEND TO BANDROOM FORGE (?song= BASE64 URL + .JSON DOWNLOAD)
+       ==================================================================== -->
+  <div class="modal-backdrop" id="modal-bandroom" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-br-title">
+      <div class="modal-head">
+        <h3 id="modal-br-title">Send to BandRoom Forge</h3>
+        <button type="button" class="icon-close" data-close-modal="modal-bandroom" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Your 4-bar chord progression, tempo, key, and groove preset are encoded in BandRoom Forge's exact <code>?song=</code> Base64 URL parameter and <code>.json</code> format so your class can play it on Guitar, Ukulele, Bass, Keyboard, and Drums.
+        </p>
+
+        <div class="export-summary-strip" id="br-export-summary"></div>
+
+        <label class="field-group">
+          <span>BandRoom Forge URL (optional host path)</span>
+          <input type="text" id="br-base-url" value="bandroom-forge/index.html" placeholder="e.g. https://your-school.netlify.app/bandroom/" />
+        </label>
+
+        <label class="field-group">
+          <span>Exact BandRoom Forge <code>?song=</code> Share Link</span>
+          <div class="copy-row">
+            <input type="text" id="br-encoded-url" readonly />
+            <button type="button" class="btn btn-primary" id="btn-copy-br-url">Copy Link</button>
+          </div>
+        </label>
+
+        <div class="modal-actions-row">
+          <button type="button" class="btn btn-bandroom" id="btn-download-br-json">Download BandRoom .JSON Song File</button>
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-bandroom">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: SAVED DRAFTS & JSON BACKUP / IMPORT
+       ==================================================================== -->
+  <div class="modal-backdrop" id="modal-drafts" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-drafts-title">
+      <div class="modal-head">
+        <h3 id="modal-drafts-title">Student Song Drafts &amp; Backup</h3>
+        <button type="button" class="icon-close" data-close-modal="modal-drafts" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="drafts-toolbar">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-export-drafts-json">Export All Drafts (.json)</button>
+          <label class="btn btn-ghost btn-sm file-btn">
+            Import Drafts (.json)
+            <input type="file" id="input-import-drafts" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <div class="drafts-list" id="drafts-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
